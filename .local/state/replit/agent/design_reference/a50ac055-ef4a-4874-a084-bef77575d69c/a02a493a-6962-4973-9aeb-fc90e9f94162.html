@@ -1,0 +1,855 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteApp - Smart Note Taking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                }
+            },
+            fontFamily: {
+                sans: ["Inter", "system-ui", "sans-serif"],
+            }
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(210 40% 98%);
+            --foreground: hsl(222 84% 5%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222 84% 5%);
+            --popover: hsl(0 0% 100%);
+            --popover-foreground: hsl(222 84% 5%);
+            --primary: hsl(221 83% 53%);
+            --primary-foreground: hsl(210 40% 98%);
+            --secondary: hsl(210 40% 96%);
+            --secondary-foreground: hsl(222 47% 11%);
+            --muted: hsl(210 40% 96%);
+            --muted-foreground: hsl(215 16% 47%);
+            --accent: hsl(210 40% 96%);
+            --accent-foreground: hsl(222 47% 11%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(210 40% 98%);
+            --border: hsl(214 32% 91%);
+            --input: hsl(214 32% 91%);
+            --ring: hsl(221 83% 53%);
+            --radius: 0.75rem;
+        }
+
+        .flowing-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flowing-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="rgba(255,255,255,0.1)"/><stop offset="100%" stop-color="rgba(255,255,255,0.05)"/></linearGradient></defs><path d="M 50 200 Q 150 100 250 200 T 450 200 L 450 450 L 50 450 Z" fill="url(%23gradient)"/></svg>') no-repeat center;
+            background-size: cover;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .error-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: hsl(222 84% 5%);
+                --foreground: hsl(210 40% 98%);
+                --card: hsl(222 84% 5%);
+                --card-foreground: hsl(210 40% 98%);
+                --popover: hsl(222 84% 5%);
+                --popover-foreground: hsl(210 40% 98%);
+                --primary: hsl(217 91% 60%);
+                --primary-foreground: hsl(222 47% 11%);
+                --secondary: hsl(217 33% 17%);
+                --secondary-foreground: hsl(210 40% 98%);
+                --muted: hsl(217 33% 17%);
+                --muted-foreground: hsl(215 20% 65%);
+                --accent: hsl(217 33% 17%);
+                --accent-foreground: hsl(210 40% 98%);
+                --destructive: hsl(0 62% 30%);
+                --destructive-foreground: hsl(210 40% 98%);
+                --border: hsl(217 33% 17%);
+                --input: hsl(217 33% 17%);
+                --ring: hsl(224 71% 4%);
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-background text-foreground font-sans">
+    <!-- @COMPONENT: App [main application container] -->
+    <div id="app" class="min-h-screen">
+        
+        <!-- Sign Up Page -->
+        <!-- @COMPONENT: SignUpPage [user registration with email/OTP verification] -->
+        <div id="signup-page" class="min-h-screen flex">
+            <!-- Left Side - Form -->
+            <div class="flex-1 flex items-center justify-center p-8 lg:p-12">
+                <div class="w-full max-w-md space-y-8 slide-up">
+                    <!-- Header -->
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-6">
+                            <div class="w-12 h-12 bg-gradient-to-r from-primary to-blue-500 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-sticky-note text-white text-xl"></i>
+                            </div>
+                        </div>
+                        <h1 class="text-3xl font-bold text-foreground">Create Account</h1>
+                        <p class="text-muted-foreground mt-2">Join thousands of users organizing their thoughts</p>
+                    </div>
+
+                    <!-- Google Sign Up Button -->
+                    <button class="w-full flex items-center justify-center px-4 py-3 border border-border rounded-lg hover:bg-muted transition-colors" data-implementation="Google OAuth integration">
+                        <i class="fab fa-google text-red-500 mr-3"></i>
+                        <span class="font-medium">Continue with Google</span>
+                    </button>
+
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-border"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="bg-background px-4 text-muted-foreground">or</span>
+                        </div>
+                    </div>
+
+                    <!-- Sign Up Form -->
+                    <form class="space-y-6" data-implementation="Form validation and submission">
+                        <div class="space-y-4">
+                            <div>
+                                <label for="fullName" class="block text-sm font-medium text-foreground mb-2">Full Name</label>
+                                <input 
+                                    type="text" 
+                                    id="fullName" 
+                                    data-mock="true"
+                                    class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none transition-all"
+                                    placeholder="Enter your full name"
+                                    data-bind="user.fullName"
+                                />
+                                <!-- Error message placeholder -->
+                                <p class="text-destructive text-sm mt-1 hidden" data-error="fullName">Please enter your full name</p>
+                            </div>
+
+                            <div>
+                                <label for="email" class="block text-sm font-medium text-foreground mb-2">Email Address</label>
+                                <input 
+                                    type="email" 
+                                    id="email" 
+                                    data-mock="true"
+                                    class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none transition-all"
+                                    placeholder="Enter your email"
+                                    data-bind="user.email"
+                                />
+                                <p class="text-destructive text-sm mt-1 hidden" data-error="email">Please enter a valid email address</p>
+                            </div>
+
+                            <div>
+                                <label for="password" class="block text-sm font-medium text-foreground mb-2">Password</label>
+                                <div class="relative">
+                                    <input 
+                                        type="password" 
+                                        id="password" 
+                                        data-mock="true"
+                                        class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none transition-all pr-12"
+                                        placeholder="Create a password"
+                                        data-bind="user.password"
+                                    />
+                                    <button type="button" class="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <p class="text-destructive text-sm mt-1 hidden" data-error="password">Password must be at least 8 characters</p>
+                            </div>
+                        </div>
+
+                        <button 
+                            type="submit" 
+                            class="w-full bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-semibold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity"
+                            data-event="click:handleSignUp"
+                        >
+                            Create Account
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-muted-foreground">
+                        Already have an account? 
+                        <button class="text-primary hover:underline font-medium" data-event="click:showSignIn">Sign in</button>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Side - Decorative -->
+            <div class="hidden lg:flex flex-1 flowing-bg items-center justify-center">
+                <div class="text-center text-white max-w-md">
+                    <h2 class="text-4xl font-bold mb-4">Welcome to NoteApp</h2>
+                    <p class="text-xl opacity-90">Organize your thoughts, boost your productivity</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- OTP Verification Page -->
+        <!-- @COMPONENT: OTPVerificationPage [email verification with OTP] -->
+        <div id="otp-page" class="min-h-screen flex hidden">
+            <div class="flex-1 flex items-center justify-center p-8 lg:p-12">
+                <div class="w-full max-w-md space-y-8 slide-up">
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-r from-primary to-blue-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-envelope-open text-white text-2xl"></i>
+                        </div>
+                        <h1 class="text-3xl font-bold text-foreground">Check Your Email</h1>
+                        <p class="text-muted-foreground mt-2">We've sent a verification code to <span class="font-medium" data-bind="user.email">your email</span></p>
+                    </div>
+
+                    <form class="space-y-6" data-implementation="OTP verification logic">
+                        <div>
+                            <label for="otp" class="block text-sm font-medium text-foreground mb-2">Verification Code</label>
+                            <input 
+                                type="text" 
+                                id="otp" 
+                                data-mock="true"
+                                class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none transition-all text-center text-2xl font-mono tracking-widest"
+                                placeholder="000000"
+                                maxlength="6"
+                                data-bind="verification.otp"
+                            />
+                            <p class="text-destructive text-sm mt-1 hidden" data-error="otp">Invalid verification code</p>
+                        </div>
+
+                        <button 
+                            type="submit" 
+                            class="w-full bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-semibold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity"
+                            data-event="click:verifyOTP"
+                        >
+                            Verify Email
+                        </button>
+                    </form>
+
+                    <div class="text-center">
+                        <p class="text-sm text-muted-foreground">
+                            Didn't receive the code? 
+                            <button class="text-primary hover:underline font-medium" data-event="click:resendOTP">Resend</button>
+                        </p>
+                    </div>
+
+                    <button class="flex items-center text-muted-foreground hover:text-foreground transition-colors" data-event="click:goBack">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        Back to sign up
+                    </button>
+                </div>
+            </div>
+
+            <div class="hidden lg:flex flex-1 flowing-bg items-center justify-center">
+                <div class="text-center text-white max-w-md">
+                    <h2 class="text-4xl font-bold mb-4">Almost There!</h2>
+                    <p class="text-xl opacity-90">Just one more step to get started</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sign In Page -->
+        <!-- @COMPONENT: SignInPage [user authentication] -->
+        <div id="signin-page" class="min-h-screen flex hidden">
+            <div class="flex-1 flex items-center justify-center p-8 lg:p-12">
+                <div class="w-full max-w-md space-y-8 slide-up">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center mb-6">
+                            <div class="w-12 h-12 bg-gradient-to-r from-primary to-blue-500 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-sticky-note text-white text-xl"></i>
+                            </div>
+                        </div>
+                        <h1 class="text-3xl font-bold text-foreground">Welcome Back</h1>
+                        <p class="text-muted-foreground mt-2">Sign in to access your notes</p>
+                    </div>
+
+                    <!-- Google Sign In Button -->
+                    <button class="w-full flex items-center justify-center px-4 py-3 border border-border rounded-lg hover:bg-muted transition-colors" data-implementation="Google OAuth integration">
+                        <i class="fab fa-google text-red-500 mr-3"></i>
+                        <span class="font-medium">Continue with Google</span>
+                    </button>
+
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-border"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="bg-background px-4 text-muted-foreground">or</span>
+                        </div>
+                    </div>
+
+                    <!-- Sign In Form -->
+                    <form class="space-y-6" data-implementation="Authentication logic">
+                        <div class="space-y-4">
+                            <div>
+                                <label for="signin-email" class="block text-sm font-medium text-foreground mb-2">Email Address</label>
+                                <input 
+                                    type="email" 
+                                    id="signin-email" 
+                                    data-mock="true"
+                                    class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none transition-all"
+                                    placeholder="Enter your email"
+                                    data-bind="auth.email"
+                                />
+                                <p class="text-destructive text-sm mt-1 hidden" data-error="signin-email">Please enter your email address</p>
+                            </div>
+
+                            <div>
+                                <label for="signin-password" class="block text-sm font-medium text-foreground mb-2">Password</label>
+                                <div class="relative">
+                                    <input 
+                                        type="password" 
+                                        id="signin-password" 
+                                        data-mock="true"
+                                        class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none transition-all pr-12"
+                                        placeholder="Enter your password"
+                                        data-bind="auth.password"
+                                    />
+                                    <button type="button" class="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <p class="text-destructive text-sm mt-1 hidden" data-error="signin-password">Incorrect password</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="rounded border-border text-primary focus:ring-primary" data-mock="true">
+                                <span class="ml-2 text-sm text-muted-foreground">Remember me</span>
+                            </label>
+                            <button type="button" class="text-sm text-primary hover:underline">Forgot password?</button>
+                        </div>
+
+                        <button 
+                            type="submit" 
+                            class="w-full bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-semibold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity"
+                            data-event="click:handleSignIn"
+                        >
+                            Sign In
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-muted-foreground">
+                        Don't have an account? 
+                        <button class="text-primary hover:underline font-medium" data-event="click:showSignUp">Sign up</button>
+                    </p>
+                </div>
+            </div>
+
+            <div class="hidden lg:flex flex-1 flowing-bg items-center justify-center">
+                <div class="text-center text-white max-w-md">
+                    <h2 class="text-4xl font-bold mb-4">Welcome Back!</h2>
+                    <p class="text-xl opacity-90">Continue where you left off</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <!-- @COMPONENT: Dashboard [main application interface with notes] -->
+        <div id="dashboard" class="min-h-screen bg-background hidden">
+            <!-- Navigation Header -->
+            <header class="bg-card border-b border-border px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-10 h-10 bg-gradient-to-r from-primary to-blue-500 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-sticky-note text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-foreground">NoteApp</h1>
+                            <p class="text-sm text-muted-foreground" data-bind="user.email">john.doe@example.com</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-4">
+                        <!-- Search -->
+                        <div class="relative hidden md:block">
+                            <input 
+                                type="text" 
+                                placeholder="Search notes..." 
+                                class="pl-10 pr-4 py-2 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent outline-none w-64"
+                                data-implementation="Search functionality"
+                            />
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        </div>
+
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-muted transition-colors" data-implementation="User menu dropdown">
+                                <div class="w-8 h-8 bg-gradient-to-r from-primary to-blue-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-sm font-medium" data-bind="user.initials">JD</span>
+                                </div>
+                                <span class="hidden md:block text-sm font-medium" data-bind="user.firstName">John</span>
+                                <i class="fas fa-chevron-down text-xs text-muted-foreground"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <div class="flex flex-1">
+                <!-- Sidebar -->
+                <aside class="w-64 bg-card border-r border-border p-6 hidden lg:block">
+                    <div class="space-y-6">
+                        <!-- Create Note Button -->
+                        <button 
+                            class="w-full bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-semibold py-3 px-4 rounded-lg hover:opacity-90 transition-opacity flex items-center justify-center"
+                            data-event="click:createNote"
+                        >
+                            <i class="fas fa-plus mr-2"></i>
+                            New Note
+                        </button>
+
+                        <!-- Categories -->
+                        <div class="space-y-2">
+                            <h3 class="text-sm font-semibold text-foreground uppercase tracking-wide">Categories</h3>
+                            <nav class="space-y-1">
+                                <button class="w-full flex items-center px-3 py-2 text-sm rounded-lg bg-muted text-foreground font-medium">
+                                    <i class="fas fa-sticky-note mr-3 text-primary"></i>
+                                    All Notes
+                                    <span class="ml-auto text-xs bg-secondary text-secondary-foreground px-2 py-1 rounded-full" data-bind="stats.totalNotes">24</span>
+                                </button>
+                                <button class="w-full flex items-center px-3 py-2 text-sm rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                    <i class="fas fa-star mr-3"></i>
+                                    Favorites
+                                    <span class="ml-auto text-xs" data-bind="stats.favoriteNotes">3</span>
+                                </button>
+                                <button class="w-full flex items-center px-3 py-2 text-sm rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                    <i class="fas fa-trash mr-3"></i>
+                                    Trash
+                                    <span class="ml-auto text-xs" data-bind="stats.trashedNotes">2</span>
+                                </button>
+                            </nav>
+                        </div>
+
+                        <!-- Tags -->
+                        <div class="space-y-2">
+                            <h3 class="text-sm font-semibold text-foreground uppercase tracking-wide">Tags</h3>
+                            <div class="space-y-1">
+                                <!-- @MAP: tags.map(tag => ( -->
+                                <button class="flex items-center px-3 py-1 text-sm rounded-full bg-secondary text-secondary-foreground hover:bg-muted transition-colors">
+                                    <span class="w-2 h-2 bg-primary rounded-full mr-2"></span>
+                                    <span data-bind="tag.name">Work</span>
+                                </button>
+                                <button class="flex items-center px-3 py-1 text-sm rounded-full bg-secondary text-secondary-foreground hover:bg-muted transition-colors">
+                                    <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                                    <span data-bind="tag.name">Personal</span>
+                                </button>
+                                <button class="flex items-center px-3 py-1 text-sm rounded-full bg-secondary text-secondary-foreground hover:bg-muted transition-colors">
+                                    <span class="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>
+                                    <span data-bind="tag.name">Ideas</span>
+                                </button>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Notes Grid -->
+                <main class="flex-1 p-6">
+                    <div class="max-w-7xl mx-auto">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between mb-8">
+                            <div>
+                                <h2 class="text-2xl font-bold text-foreground">Welcome back, <span data-bind="user.firstName">John</span>!</h2>
+                                <p class="text-muted-foreground">You have <span data-bind="stats.totalNotes">24</span> notes in your collection</p>
+                            </div>
+
+                            <!-- Mobile Create Button -->
+                            <button 
+                                class="lg:hidden bg-gradient-to-r from-primary to-blue-500 text-primary-foreground p-3 rounded-full shadow-lg hover:opacity-90 transition-opacity"
+                                data-event="click:createNote"
+                            >
+                                <i class="fas fa-plus"></i>
+                            </button>
+
+                            <!-- View Options -->
+                            <div class="hidden lg:flex items-center space-x-2">
+                                <button class="p-2 rounded-lg bg-muted text-foreground">
+                                    <i class="fas fa-th-large"></i>
+                                </button>
+                                <button class="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                    <i class="fas fa-list"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Notes Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            <!-- @MAP: notes.map(note => ( -->
+                            
+                            <!-- Note Card 1 -->
+                            <div class="bg-card border border-border rounded-lg p-6 hover:shadow-md transition-shadow cursor-pointer group" data-implementation="Note interaction handlers">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-semibold text-foreground line-clamp-2" data-bind="note.title">Meeting Notes - Q4 Planning</h3>
+                                        <p class="text-sm text-muted-foreground mt-1" data-bind="note.updatedAt">Updated 2 hours ago</p>
+                                    </div>
+                                    <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground" data-event="click:toggleFavorite">
+                                            <i class="fas fa-star"></i>
+                                        </button>
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-destructive" data-event="click:deleteNote">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-muted-foreground line-clamp-3 mb-4" data-bind="note.preview">
+                                    Discussed the quarterly goals and objectives for the next quarter. Key focus areas include product development, market expansion...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="inline-flex items-center px-2 py-1 text-xs rounded-full bg-primary/10 text-primary">
+                                            <span class="w-1.5 h-1.5 bg-primary rounded-full mr-1"></span>
+                                            <span data-bind="note.tag">Work</span>
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-muted-foreground" data-bind="note.wordCount">234 words</div>
+                                </div>
+                            </div>
+
+                            <!-- Note Card 2 -->
+                            <div class="bg-card border border-border rounded-lg p-6 hover:shadow-md transition-shadow cursor-pointer group">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-semibold text-foreground line-clamp-2" data-bind="note.title">Weekend Getaway Ideas</h3>
+                                        <p class="text-sm text-muted-foreground mt-1" data-bind="note.updatedAt">Updated yesterday</p>
+                                    </div>
+                                    <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button class="p-1 rounded hover:bg-muted text-yellow-500" data-event="click:toggleFavorite">
+                                            <i class="fas fa-star"></i>
+                                        </button>
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-destructive" data-event="click:deleteNote">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-muted-foreground line-clamp-3 mb-4" data-bind="note.preview">
+                                    Planning a weekend trip with family. Options include mountain hiking, beach resort, or city exploration. Need to check weather forecasts...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="inline-flex items-center px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">
+                                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1"></span>
+                                            <span data-bind="note.tag">Personal</span>
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-muted-foreground" data-bind="note.wordCount">156 words</div>
+                                </div>
+                            </div>
+
+                            <!-- Note Card 3 -->
+                            <div class="bg-card border border-border rounded-lg p-6 hover:shadow-md transition-shadow cursor-pointer group">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-semibold text-foreground line-clamp-2" data-bind="note.title">App Feature Ideas</h3>
+                                        <p class="text-sm text-muted-foreground mt-1" data-bind="note.updatedAt">Updated 3 days ago</p>
+                                    </div>
+                                    <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-yellow-500" data-event="click:toggleFavorite">
+                                            <i class="far fa-star"></i>
+                                        </button>
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-destructive" data-event="click:deleteNote">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-muted-foreground line-clamp-3 mb-4" data-bind="note.preview">
+                                    Brainstorming new features for the mobile app. Dark mode, collaboration tools, voice notes, and better search functionality...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="inline-flex items-center px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-700">
+                                            <span class="w-1.5 h-1.5 bg-purple-500 rounded-full mr-1"></span>
+                                            <span data-bind="note.tag">Ideas</span>
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-muted-foreground" data-bind="note.wordCount">89 words</div>
+                                </div>
+                            </div>
+
+                            <!-- Note Card 4 -->
+                            <div class="bg-card border border-border rounded-lg p-6 hover:shadow-md transition-shadow cursor-pointer group">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-semibold text-foreground line-clamp-2" data-bind="note.title">Book Recommendations</h3>
+                                        <p class="text-sm text-muted-foreground mt-1" data-bind="note.updatedAt">Updated 1 week ago</p>
+                                    </div>
+                                    <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-yellow-500" data-event="click:toggleFavorite">
+                                            <i class="far fa-star"></i>
+                                        </button>
+                                        <button class="p-1 rounded hover:bg-muted text-muted-foreground hover:text-destructive" data-event="click:deleteNote">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-muted-foreground line-clamp-3 mb-4" data-bind="note.preview">
+                                    Collection of book recommendations from friends and colleagues. Fiction, non-fiction, self-help, and technical books...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="inline-flex items-center px-2 py-1 text-xs rounded-full bg-green-100 text-green-700">
+                                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1"></span>
+                                            <span data-bind="note.tag">Personal</span>
+                                        </span>
+                                    </div>
+                                    <div class="text-xs text-muted-foreground" data-bind="note.wordCount">178 words</div>
+                                </div>
+                            </div>
+
+                            <!-- @END_MAP )) -->
+                        </div>
+
+                        <!-- Empty State (hidden when notes exist) -->
+                        <div class="text-center py-16 hidden" data-state="empty">
+                            <div class="w-24 h-24 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
+                                <i class="fas fa-sticky-note text-4xl text-muted-foreground"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold text-foreground mb-2">No notes yet</h3>
+                            <p class="text-muted-foreground mb-8 max-w-md mx-auto">Start organizing your thoughts by creating your first note. Click the button below to get started.</p>
+                            <button 
+                                class="bg-gradient-to-r from-primary to-blue-500 text-primary-foreground font-semibold py-3 px-6 rounded-lg hover:opacity-90 transition-opacity inline-flex items-center"
+                                data-event="click:createNote"
+                            >
+                                <i class="fas fa-plus mr-2"></i>
+                                Create Your First Note
+                            </button>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <!-- Mobile Bottom Navigation (shown on mobile when on dashboard) -->
+        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border px-6 py-4 hidden" data-state="dashboard-mobile">
+            <div class="flex items-center justify-around">
+                <button class="flex flex-col items-center space-y-1 text-primary">
+                    <i class="fas fa-sticky-note text-xl"></i>
+                    <span class="text-xs font-medium">Notes</span>
+                </button>
+                <button class="flex flex-col items-center space-y-1 text-muted-foreground">
+                    <i class="fas fa-search text-xl"></i>
+                    <span class="text-xs">Search</span>
+                </button>
+                <button class="flex flex-col items-center space-y-1 text-muted-foreground" data-event="click:createNote">
+                    <div class="w-12 h-12 bg-gradient-to-r from-primary to-blue-500 rounded-full flex items-center justify-center -mt-2">
+                        <i class="fas fa-plus text-white text-xl"></i>
+                    </div>
+                </button>
+                <button class="flex flex-col items-center space-y-1 text-muted-foreground">
+                    <i class="fas fa-star text-xl"></i>
+                    <span class="text-xs">Favorites</span>
+                </button>
+                <button class="flex flex-col items-center space-y-1 text-muted-foreground">
+                    <i class="fas fa-user text-xl"></i>
+                    <span class="text-xs">Profile</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Toast Notifications -->
+        <!-- @COMPONENT: ToastNotification [success/error messages] -->
+        <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2">
+            <!-- Success Toast -->
+            <div class="bg-green-500 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 hidden" data-toast="success">
+                <i class="fas fa-check-circle"></i>
+                <span data-toast-message>Account created successfully!</span>
+                <button class="ml-4 hover:text-gray-200" data-event="click:dismissToast">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Error Toast -->
+            <div class="bg-red-500 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 hidden" data-toast="error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span data-toast-message>Invalid email or password</span>
+                <button class="ml-4 hover:text-gray-200" data-event="click:dismissToast">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: App -->
+
+    <script>
+        // TODO: Implement business logic, API calls, and state management
+        
+        // Mock navigation between pages
+        (function() {
+            const pages = {
+                'signup': document.getElementById('signup-page'),
+                'otp': document.getElementById('otp-page'),
+                'signin': document.getElementById('signin-page'),
+                'dashboard': document.getElementById('dashboard')
+            };
+
+            let currentPage = 'signup';
+
+            function showPage(page) {
+                // Hide all pages
+                Object.values(pages).forEach(el => el?.classList.add('hidden'));
+                
+                // Show target page
+                if (pages[page]) {
+                    pages[page].classList.remove('hidden');
+                    currentPage = page;
+                }
+            }
+
+            // Navigation event handlers
+            document.addEventListener('click', function(e) {
+                const target = e.target.closest('[data-event]');
+                if (!target) return;
+
+                const event = target.dataset.event;
+                
+                switch(event) {
+                    case 'click:showSignIn':
+                        showPage('signin');
+                        break;
+                    case 'click:showSignUp':
+                        showPage('signup');
+                        break;
+                    case 'click:handleSignUp':
+                        e.preventDefault();
+                        // TODO: Validate form and send signup request
+                        showPage('otp');
+                        break;
+                    case 'click:verifyOTP':
+                        e.preventDefault();
+                        // TODO: Verify OTP
+                        showPage('dashboard');
+                        break;
+                    case 'click:handleSignIn':
+                        e.preventDefault();
+                        // TODO: Authenticate user
+                        showPage('dashboard');
+                        break;
+                    case 'click:goBack':
+                        if (currentPage === 'otp') {
+                            showPage('signup');
+                        }
+                        break;
+                    case 'click:createNote':
+                        // TODO: Open note creation modal/page
+                        console.log('Create note functionality');
+                        break;
+                    case 'click:deleteNote':
+                        e.stopPropagation();
+                        // TODO: Implement note deletion with confirmation
+                        console.log('Delete note functionality');
+                        break;
+                    case 'click:toggleFavorite':
+                        e.stopPropagation();
+                        // TODO: Toggle favorite status
+                        target.querySelector('i').classList.toggle('fas');
+                        target.querySelector('i').classList.toggle('far');
+                        break;
+                }
+            });
+
+            // Form validation demo
+            document.addEventListener('submit', function(e) {
+                e.preventDefault();
+                // TODO: Implement actual form validation and submission
+            });
+
+            // Toast notification system
+            function showToast(type, message) {
+                const toast = document.querySelector(`[data-toast="${type}"]`);
+                const messageEl = toast?.querySelector('[data-toast-message]');
+                
+                if (toast && messageEl) {
+                    messageEl.textContent = message;
+                    toast.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        toast.classList.add('hidden');
+                    }, 5000);
+                }
+            }
+
+            // Dismiss toast handler
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event="click:dismissToast"]')) {
+                    e.target.closest('[data-toast]').classList.add('hidden');
+                }
+            });
+
+            // Initialize app
+            showPage('signup');
+        })();
+    </script>
+</body>
+</html>
